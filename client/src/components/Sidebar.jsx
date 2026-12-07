@@ -77,11 +77,18 @@ export const Sidebar = ({ isCollapsed, toggleCollapse, isMobileOpen, closeMobile
     navigate('/login');
   };
 
-  const projectSubMenuItems = [
-    { name: '1. All Projects', path: '/all-projects' },
-    { name: '2. My Projects', path: '/my-projects' },
-    { name: '3. View All Tasks', path: '/my-tasks' },
-  ];
+  const isClient = user?.role === 'New Client';
+
+  const projectSubMenuItems = isClient
+    ? [
+        { name: '1. My Projects', path: '/my-projects' },
+        { name: '2. Project Tasks', path: '/my-tasks' },
+      ]
+    : [
+        { name: '1. All Projects', path: '/all-projects' },
+        { name: '2. My Projects', path: '/my-projects' },
+        { name: '3. View All Tasks', path: '/my-tasks' },
+      ];
 
   return (
     <aside
@@ -236,80 +243,84 @@ export const Sidebar = ({ isCollapsed, toggleCollapse, isMobileOpen, closeMobile
           )}
         </div>
 
-        {/* ROW 3: View Time Overdue (Light Sage #D5E5D5) */}
-        <NavLink
-          to="/time-exceeded"
-          onClick={() => closeMobile?.()}
-          className={({ isActive }) =>
-            `w-full flex items-center ${
-              isCollapsed ? 'lg:justify-center lg:px-0 lg:py-4 px-4 py-3.5 gap-3' : 'gap-3 px-4 py-3.5'
-            } text-xs transition-colors ${
-              isActive
-                ? 'bg-white text-[#d614e6] font-bold shadow-2xs'
-                : 'bg-[#D5E5D5] text-[#063832] font-semibold hover:bg-[#c6dfc7]'
-            }`
-          }
-          title="View Time Overdue"
-        >
-          {({ isActive }) => (
-            <>
-              <div className="relative flex items-center justify-center shrink-0">
-                <ClockAlert
+        {/* ROW 3: View Time Overdue (Hidden for Client) */}
+        {!isClient && (
+          <NavLink
+            to="/time-exceeded"
+            onClick={() => closeMobile?.()}
+            className={({ isActive }) =>
+              `w-full flex items-center ${
+                isCollapsed ? 'lg:justify-center lg:px-0 lg:py-4 px-4 py-3.5 gap-3' : 'gap-3 px-4 py-3.5'
+              } text-xs transition-colors ${
+                isActive
+                  ? 'bg-white text-[#d614e6] font-bold shadow-2xs'
+                  : 'bg-[#D5E5D5] text-[#063832] font-semibold hover:bg-[#c6dfc7]'
+              }`
+            }
+            title="View Time Overdue"
+          >
+            {({ isActive }) => (
+              <>
+                <div className="relative flex items-center justify-center shrink-0">
+                  <ClockAlert
+                    className={`w-5 h-5 shrink-0 ${
+                      isActive ? 'text-[#d614e6]' : 'text-rose-600'
+                    }`}
+                  />
+                  {isCollapsed && overdueCount > 0 && (
+                    <span className="hidden lg:block absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-600 ring-2 ring-white" />
+                  )}
+                </div>
+                <span className={`flex-1 truncate tracking-wide ${isCollapsed ? 'lg:hidden' : ''}`}>
+                  View Time Overdue
+                </span>
+                {overdueCount > 0 && (
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white ${isCollapsed ? 'lg:hidden' : ''}`}>
+                    {overdueCount}
+                  </span>
+                )}
+              </>
+            )}
+          </NavLink>
+        )}
+
+        {/* ROW 4: Office Employee List (Hidden for Client) */}
+        {!isClient && (
+          <NavLink
+            to="/employees"
+            onClick={() => closeMobile?.()}
+            className={({ isActive }) =>
+              `w-full flex items-center ${
+                isCollapsed ? 'lg:justify-center lg:px-0 lg:py-4 px-4 py-3.5 gap-3' : 'gap-3 px-4 py-3.5'
+              } text-xs transition-colors ${
+                isActive
+                  ? 'bg-white text-[#d614e6] font-bold shadow-2xs'
+                  : 'bg-[#C1D8C3] text-[#063832] font-semibold hover:bg-[#b0ccb3]'
+              }`
+            }
+            title="Office Employee List"
+          >
+            {({ isActive }) => (
+              <>
+                <Users
                   className={`w-5 h-5 shrink-0 ${
-                    isActive ? 'text-[#d614e6]' : 'text-rose-600'
+                    isActive ? 'text-[#d614e6]' : 'text-teal-700'
                   }`}
                 />
-                {isCollapsed && overdueCount > 0 && (
-                  <span className="hidden lg:block absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-600 ring-2 ring-white" />
-                )}
-              </div>
-              <span className={`flex-1 truncate tracking-wide ${isCollapsed ? 'lg:hidden' : ''}`}>
-                View Time Overdue
-              </span>
-              {overdueCount > 0 && (
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white ${isCollapsed ? 'lg:hidden' : ''}`}>
-                  {overdueCount}
+                <span className={`flex-1 truncate tracking-wide ${isCollapsed ? 'lg:hidden' : ''}`}>
+                  Office Employee List
                 </span>
-              )}
-            </>
-          )}
-        </NavLink>
-
-        {/* ROW 4: Office Employee List (Dark Sage #C1D8C3) */}
-        <NavLink
-          to="/employees"
-          onClick={() => closeMobile?.()}
-          className={({ isActive }) =>
-            `w-full flex items-center ${
-              isCollapsed ? 'lg:justify-center lg:px-0 lg:py-4 px-4 py-3.5 gap-3' : 'gap-3 px-4 py-3.5'
-            } text-xs transition-colors ${
-              isActive
-                ? 'bg-white text-[#d614e6] font-bold shadow-2xs'
-                : 'bg-[#C1D8C3] text-[#063832] font-semibold hover:bg-[#b0ccb3]'
-            }`
-          }
-          title="Office Employee List"
-        >
-          {({ isActive }) => (
-            <>
-              <Users
-                className={`w-5 h-5 shrink-0 ${
-                  isActive ? 'text-[#d614e6]' : 'text-teal-700'
-                }`}
-              />
-              <span className={`flex-1 truncate tracking-wide ${isCollapsed ? 'lg:hidden' : ''}`}>
-                Office Employee List
-              </span>
-            </>
-          )}
-        </NavLink>
+              </>
+            )}
+          </NavLink>
+        )}
       </nav>
 
       {/* Bottom User Profile & Logout */}
       <div className="p-2.5 border-t border-[#a8c9ba] bg-[#C1D8C3] shrink-0">
         <div className={`mb-2 px-3 py-2 rounded bg-white/85 text-xs border border-[#a8c9ba] shadow-2xs ${isCollapsed ? 'lg:hidden' : ''}`}>
           <p className="font-bold text-[#063832] truncate">{user?.name || 'Employee'}</p>
-          <p className="text-[11px] text-[#215a50] truncate">{user?.designation || 'Staff'} ({user?.role || 'Staff'})</p>
+          <p className="text-[11px] text-[#215a50] truncate">{user?.designation || user?.role || 'Staff'} ({user?.role || 'Staff'})</p>
         </div>
         <button
           type="button"

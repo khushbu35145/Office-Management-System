@@ -1,6 +1,7 @@
 import User from '../models/User';
 import { ApiError, ok, toPlain } from './apiHelpers';
 import { requireAdmin } from './authService';
+import { normalizePhone } from '../utils/phoneUtils';
 
 export const getAllEmployees = async () => {
   const employees = await User.find({}).select('-password').sort({ createdAt: -1 });
@@ -12,29 +13,44 @@ export const addEmployee = async (currentUser, body = {}) => {
   requireAdmin(currentUser);
   const { name, email, password, phone, designation, role } = body;
 
-  if (!name || !email || !password || !phone || !designation) {
-    throw new ApiError(400, 'Please provide all required fields');
+  if (!name || !name.trim() || !password || !phone || !phone.trim()) {
+    throw new ApiError(400, 'Please provide name, mobile number, and password');
   }
 
-  const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
-  if (existingUser) {
-    throw new ApiError(400, 'An employee with this email already exists');
+  const normalizedPhone = normalizePhone(phone);
+  if (!normalizedPhone || normalizedPhone.length < 10) {
+    throw new ApiError(400, 'Please provide a valid mobile number');
+  }
+
+  const allUsers = await User.find({});
+  const duplicatePhone = allUsers.find((u) => normalizePhone(u.phone) === normalizedPhone);
+  if (duplicatePhone) {
+    throw new ApiError(400, 'An account with this mobile number already exists');
+  }
+
+  if (email && email.trim()) {
+    const existingEmail = allUsers.find(
+      (u) => (u.email || '').toLowerCase() === email.toLowerCase().trim()
+    );
+    if (existingEmail) {
+      throw new ApiError(400, 'An employee with this email already exists');
+    }
   }
 
   const employee = await User.create({
     name: name.trim(),
-    email: email.toLowerCase().trim(),
+    email: email ? email.toLowerCase().trim() : '',
     password,
     phone: phone.trim(),
-    designation: designation.trim(),
-    role: role === 'Admin' ? 'Admin' : 'Employee',
+    designation: designation ? designation.trim() : '',
+    role: ['New Client', 'Employee'].includes(role) ? role : 'Employee',
     isActive: true,
   });
 
   const sanitized = toPlain(employee);
   delete sanitized.password;
 
-  return ok({ message: 'Employee added successfully', employee: sanitized });
+  return ok({ message: 'User added successfully', employee: sanitized });
 };
 
 export const updateEmployee = async (currentUser, id, body = {}) => {
@@ -46,10 +62,24 @@ export const updateEmployee = async (currentUser, id, body = {}) => {
     throw new ApiError(404, 'Employee not found');
   }
 
-  if (name) employee.name = name.trim();
-  if (phone) employee.phone = phone.trim();
-  if (designation) employee.designation = designation.trim();
-  if (role && ['Admin', 'Employee'].includes(role)) employee.role = role;
+  if (phone && phone.trim()) {
+    const normalizedPhone = normalizePhone(phone);
+    if (!normalizedPhone || normalizedPhone.length < 10) {
+      throw new ApiError(400, 'Please provide a valid mobile number');
+    }
+    const allUsers = await User.find({});
+    const duplicatePhone = allUsers.find(
+      (u) => u._id !== id && normalizePhone(u.phone) === normalizedPhone
+    );
+    if (duplicatePhone) {
+      throw new ApiError(400, 'Another account with this mobile number already exists');
+    }
+    employee.phone = phone.trim();
+  }
+
+  if (name && name.trim()) employee.name = name.trim();
+  if (designation !== undefined) employee.designation = designation ? designation.trim() : '';
+  if (role && ['Admin', 'New Client', 'Employee'].includes(role)) employee.role = role;
   if (password && password.trim().length >= 6) {
     employee.password = password.trim();
   }
@@ -59,7 +89,7 @@ export const updateEmployee = async (currentUser, id, body = {}) => {
   const sanitized = toPlain(employee);
   delete sanitized.password;
 
-  return ok({ message: 'Employee updated successfully', employee: sanitized });
+  return ok({ message: 'User updated successfully', employee: sanitized });
 };
 
 export const toggleEmployeeStatus = async (currentUser, id, body = {}) => {

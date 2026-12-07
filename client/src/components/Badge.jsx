@@ -64,6 +64,13 @@ export const RoleBadge = ({ role }) => {
       </span>
     );
   }
+  if (role === 'New Client') {
+    return (
+      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+        New Client
+      </span>
+    );
+  }
   return (
     <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
       Employee

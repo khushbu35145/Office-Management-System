@@ -19,6 +19,7 @@ import {
   AlertCircle,
   Check,
   X,
+  FileSpreadsheet,
 } from 'lucide-react';
 import api from '../services/api';
 import { Table, TableRow, TableCell, EmptyState } from '../components/Table';
@@ -33,6 +34,7 @@ import {
   getOverdueDays,
   formatRemainingTime,
 } from '../utils/dateUtils';
+import { exportProjectTasksToExcel } from '../utils/exportExcel';
 import { useAuth } from '../context/AuthContext';
 
 export const ProjectDetails = () => {
@@ -79,7 +81,7 @@ export const ProjectDetails = () => {
   const [historyTaskId, setHistoryTaskId] = useState(null);
 
   // Form states for Add Multiple Tasks
-  const [newTaskList, setNewTaskList] = useState([{ id: 1, taskName: '' }]);
+  const [newTaskList, setNewTaskList] = useState([{ id: 1, taskName: '', deadline: '' }]);
   const [addTaskError, setAddTaskError] = useState('');
   const [submittingTasks, setSubmittingTasks] = useState(false);
 
@@ -162,10 +164,10 @@ export const ProjectDetails = () => {
     setSelectedTaskIds([]);
   }, [activeTab]);
 
-  // Task filtering by tab (Chronological order: task added first gets S.No 1)
+  // Task filtering by tab (Newest tasks first; S.No counts down from total to 1)
   const tabTasks = tasks
     .filter((t) => t.status === activeTab)
-    .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   // Checkbox helpers
   const handleSelectAll = (e) => {
@@ -184,7 +186,7 @@ export const ProjectDetails = () => {
 
   // Add multiple task fields
   const handleAddTaskField = () => {
-    setNewTaskList((prev) => [...prev, { id: Date.now(), taskName: '' }]);
+    setNewTaskList((prev) => [...prev, { id: Date.now(), taskName: '', deadline: '' }]);
   };
 
   const handleRemoveTaskField = (fieldId) => {
@@ -192,9 +194,9 @@ export const ProjectDetails = () => {
     setNewTaskList((prev) => prev.filter((item) => item.id !== fieldId));
   };
 
-  const handleTaskNameChange = (fieldId, value) => {
+  const handleTaskFieldChange = (fieldId, field, value) => {
     setNewTaskList((prev) =>
-      prev.map((item) => (item.id === fieldId ? { ...item, taskName: value } : item))
+      prev.map((item) => (item.id === fieldId ? { ...item, [field]: value } : item))
     );
   };
 
@@ -204,6 +206,10 @@ export const ProjectDetails = () => {
     const valid = newTaskList.filter((t) => t.taskName.trim().length > 0);
     if (valid.length === 0) {
       setAddTaskError('Please enter at least one task name');
+      return;
+    }
+    if (valid.some((t) => !t.deadline)) {
+      setAddTaskError('Please select a last date to complete each task');
       return;
     }
     setAddTaskError('');
@@ -217,7 +223,7 @@ export const ProjectDetails = () => {
 
       if (res.data.success) {
         setIsAddTasksModalOpen(false);
-        setNewTaskList([{ id: Date.now(), taskName: '' }]);
+        setNewTaskList([{ id: Date.now(), taskName: '', deadline: '' }]);
         fetchProjectData();
         setActiveTab('New');
       }
@@ -495,45 +501,60 @@ export const ProjectDetails = () => {
           </div>
 
           {/* Action buttons */}
-          {canModify && (
-            <div className="flex items-center gap-2 flex-wrap">
-              <button
-                type="button"
-                onClick={() => setIsEditProjectModalOpen(true)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors"
-              >
-                <Edit2 className="w-3.5 h-3.5 text-slate-500" />
-                <span>Edit</span>
-              </button>
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => exportProjectTasksToExcel({ project, tasks })}
+              disabled={tasks.length === 0}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              title={tasks.length === 0 ? 'No tasks to export' : 'Export all project tasks to Excel (.xlsx)'}
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" />
+              <span>Export Excel</span>
+            </button>
 
-              {(permissions.isOwner || permissions.isAdmin) && (
+            {canModify && (
+              <>
                 <button
                   type="button"
-                  onClick={() => setIsAddMemberModalOpen(true)}
+                  onClick={() => setIsEditProjectModalOpen(true)}
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors"
                 >
-                  <UserPlus className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Add Member</span>
+                  <Edit2 className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Edit</span>
                 </button>
-              )}
 
-              <button
-                type="button"
-                onClick={() => setIsAddTasksModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#063832] hover:bg-[#0a4a42] text-white text-xs font-semibold shadow-xs transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Tasks</span>
-              </button>
-            </div>
-          )}
+                {(permissions.isOwner || permissions.isAdmin) && (
+                  <button
+                    type="button"
+                    onClick={() => setIsAddMemberModalOpen(true)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors"
+                  >
+                    <UserPlus className="w-3.5 h-3.5 text-slate-500" />
+                    <span>Add Member</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setIsAddTasksModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#063832] hover:bg-[#0a4a42] text-white text-xs font-semibold shadow-xs transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Tasks</span>
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Info Row: Owner, Dates, Time Remaining & Team */}
         <div className="pt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600">
           <div>
-            <span className="text-slate-400">Owner:</span>{' '}
-            <strong className="text-slate-800">{project.projectOwner?.name || 'Unassigned'}</strong>
+            <span className="text-slate-400">Client:</span>{' '}
+            <strong className="text-slate-800">
+              {project.projectClient?.name || project.projectOwner?.name || 'Unassigned'}
+            </strong>
           </div>
           <span className="text-slate-300 hidden sm:inline">&bull;</span>
           <div>
@@ -755,7 +776,15 @@ export const ProjectDetails = () => {
               {activeTab === 'New' && (
                 <button
                   type="button"
-                  onClick={() => setIsMovePendingModalOpen(true)}
+                  onClick={() => {
+                    const firstSelected = tasks.find(
+                      (t) => selectedTaskIds.includes(t._id) && t.deadline
+                    );
+                    if (firstSelected?.deadline) {
+                      setDeadlineDate(new Date(firstSelected.deadline).toISOString().split('T')[0]);
+                    }
+                    setIsMovePendingModalOpen(true);
+                  }}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
                 >
                   <Clock className="w-3.5 h-3.5" />
@@ -872,7 +901,7 @@ export const ProjectDetails = () => {
                     )}
 
                     <TableCell align="center" isBold className="w-14">
-                      {index + 1}
+                      {tabTasks.length - index}
                     </TableCell>
 
                     <TableCell align="left" isBold>
@@ -893,7 +922,12 @@ export const ProjectDetails = () => {
                           isDanger={remaining.isOverdue || remaining.isMissing}
                           className={remaining.isCompleted ? 'text-[#15803d] font-bold' : ''}
                         >
-                          {remaining.formatted}
+                          <div>{remaining.formatted}</div>
+                          {task.deadline && (
+                            <div className="text-[10px] text-slate-600 font-medium mt-0.5">
+                              Last Date: {formatIndianDate(task.deadline)}
+                            </div>
+                          )}
                         </TableCell>
                       </>
                     )}
@@ -921,7 +955,12 @@ export const ProjectDetails = () => {
                           isDanger={remaining.isOverdue || remaining.isMissing}
                           className={remaining.isCompleted ? 'text-[#15803d] font-bold' : ''}
                         >
-                          {remaining.formatted}
+                          <div>{remaining.formatted}</div>
+                          {task.deadline && (
+                            <div className="text-[10px] text-slate-600 font-medium mt-0.5">
+                              Last Date: {formatIndianDate(task.deadline)}
+                            </div>
+                          )}
                         </TableCell>
                         <TableCell align="center" nowrap>
                           {isOverdue ? (
@@ -956,7 +995,12 @@ export const ProjectDetails = () => {
                           isDanger={remaining.isOverdue || remaining.isMissing}
                           className={remaining.isCompleted ? 'text-[#15803d] font-bold' : ''}
                         >
-                          {remaining.formatted}
+                          <div>{remaining.formatted}</div>
+                          {task.deadline && (
+                            <div className="text-[10px] text-slate-600 font-medium mt-0.5">
+                              Last Date: {formatIndianDate(task.deadline)}
+                            </div>
+                          )}
                         </TableCell>
                         <TableCell align="center" nowrap>
                           {isOverdue ? (
@@ -1003,7 +1047,12 @@ export const ProjectDetails = () => {
                           isDanger={remaining.isOverdue || remaining.isMissing}
                           className={remaining.isCompleted ? 'text-[#15803d] font-bold' : ''}
                         >
-                          {remaining.formatted}
+                          <div>{remaining.formatted}</div>
+                          {task.deadline && (
+                            <div className="text-[10px] text-slate-600 font-medium mt-0.5">
+                              Last Date: {formatIndianDate(task.deadline)}
+                            </div>
+                          )}
                         </TableCell>
                         <TableCell align="center" nowrap>
                           <StatusBadge status="Finish" />
@@ -1097,7 +1146,7 @@ export const ProjectDetails = () => {
         isOpen={isAddTasksModalOpen}
         onClose={() => setIsAddTasksModalOpen(false)}
         title="Add Tasks"
-        maxWidth="max-w-lg"
+        maxWidth="max-w-xl"
         footer={
           <>
             <button
@@ -1126,6 +1175,18 @@ export const ProjectDetails = () => {
             </div>
           )}
 
+          {/* Column Labels */}
+          <div className="flex items-center gap-2.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider px-1">
+            <span className="w-6 shrink-0"></span>
+            <span className="flex-1">
+              Task Name <span className="text-rose-500">*</span>
+            </span>
+            <span className="w-40 shrink-0">
+              Last Date <span className="text-rose-500">*</span>
+            </span>
+            {newTaskList.length > 1 && <span className="w-8 shrink-0"></span>}
+          </div>
+
           {/* Dynamic Task Rows */}
           <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
             {newTaskList.map((item, index) => (
@@ -1141,8 +1202,17 @@ export const ProjectDetails = () => {
                     index === 0 ? 'Create Homepage' : index === 1 ? 'Design About Page' : 'Setup Database'
                   })`}
                   value={item.taskName}
-                  onChange={(e) => handleTaskNameChange(item.id, e.target.value)}
+                  onChange={(e) => handleTaskFieldChange(item.id, 'taskName', e.target.value)}
                   className="flex-1 px-3.5 py-2 rounded-lg border border-slate-300 focus:ring-1 focus:ring-[#063832] focus:border-[#063832] text-xs font-medium text-slate-900 placeholder:text-slate-400"
+                />
+                <input
+                  type="date"
+                  required
+                  min={getTodayInputFormat()}
+                  value={item.deadline}
+                  onChange={(e) => handleTaskFieldChange(item.id, 'deadline', e.target.value)}
+                  title="Last date to complete task"
+                  className="w-40 shrink-0 px-2.5 py-2 rounded-lg border border-slate-300 focus:ring-1 focus:ring-[#063832] focus:border-[#063832] text-xs font-medium text-slate-900"
                 />
                 {newTaskList.length > 1 && (
                   <button
@@ -1626,7 +1696,7 @@ export const ProjectDetails = () => {
                   >
                     <div>
                       <p className="font-semibold text-xs">{emp.name}</p>
-                      <p className="text-[10px] text-slate-400">{emp.designation}</p>
+                      <p className="text-[10px] text-slate-400">{emp.designation || emp.role}</p>
                     </div>
                     <input
                       type="checkbox"

@@ -231,6 +231,7 @@ export class FirestoreQuery {
 
 const USER_REF_PATHS = new Set([
   'projectOwner',
+  'projectClient',
   'createdBy',
   'finishedBy',
   'completedBy',
@@ -286,6 +287,7 @@ export const populateItems = async (items, populates) => {
 
     if (
       path === 'projectOwner' ||
+      path === 'projectClient' ||
       path === 'createdBy' ||
       path === 'finishedBy' ||
       path === 'completedBy' ||

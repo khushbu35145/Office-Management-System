@@ -46,6 +46,7 @@ class Project {
       startDate: data.startDate ? new Date(data.startDate).toISOString() : now,
       endDate: data.endDate ? new Date(data.endDate).toISOString() : null,
       projectOwner: data.projectOwner ? (data.projectOwner._id || data.projectOwner).toString() : null,
+      projectClient: data.projectClient ? (data.projectClient._id || data.projectClient).toString() : null,
       members: Array.isArray(data.members) ? data.members.map((m) => (m._id || m).toString()) : [],
       deadlineExtensionCount: data.deadlineExtensionCount || 0,
       deadlineHistory: Array.isArray(data.deadlineHistory) ? data.deadlineHistory : [],

@@ -26,6 +26,7 @@ import { StatusBadge, OverdueBadge } from '../components/Badge';
 import { Table, TableRow, TableCell, EmptyState } from '../components/Table';
 import { formatIndianDate, formatIndianTimeOnly, getOverdueDays } from '../utils/dateUtils';
 import { useAuth } from '../context/AuthContext';
+import { ClientDashboard } from '../components/ClientDashboard';
 
 export const Dashboard = () => {
   const [data, setData] = useState(null);
@@ -59,6 +60,10 @@ export const Dashboard = () => {
         </div>
       </div>
     );
+  }
+
+  if (user?.role === 'New Client') {
+    return <ClientDashboard data={data} user={user} />;
   }
 
   const stats = data?.stats || {};
@@ -393,7 +398,12 @@ export const Dashboard = () => {
                     </div>
 
                     <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-500">
-                      <span>Owner: <strong className="text-slate-800">{p.projectOwner?.name || 'Unassigned'}</strong></span>
+                      <span>
+                        Client:{' '}
+                        <strong className="text-slate-800">
+                          {p.projectClient?.name || p.projectOwner?.name || 'Unassigned'}
+                        </strong>
+                      </span>
                       <span>
                         <strong className="text-[#15803d] font-bold">{p.completedTasks || 0}</strong>/{p.totalTasks || 0} Tasks Done
                       </span>

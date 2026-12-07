@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Briefcase, Lock, Mail, AlertCircle, ArrowRight, ShieldCheck, UserCheck } from 'lucide-react';
+import { Briefcase, Lock, Phone, AlertCircle, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export const Login = () => {
-  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -18,19 +18,13 @@ export const Login = () => {
     setLoading(true);
 
     try {
-      await login(email, password);
+      await login(phone, password);
       navigate('/dashboard');
     } catch (err) {
       setError(err.response?.data?.message || 'Login failed. Please check your credentials.');
     } finally {
       setLoading(false);
     }
-  };
-
-  const fillCredentials = (demoEmail, demoPassword) => {
-    setEmail(demoEmail);
-    setPassword(demoPassword);
-    setError('');
   };
 
   return (
@@ -43,7 +37,7 @@ export const Login = () => {
           Office Task Management System
         </h2>
         <p className="mt-1 text-xs text-slate-500">
-          Sign in to access your projects, tasks, and team workspace
+          Sign in with your mobile number and password to access your workspace
         </p>
       </div>
 
@@ -59,19 +53,19 @@ export const Login = () => {
           <form className="space-y-4.5" onSubmit={handleSubmit}>
             <div>
               <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Email Address
+                Mobile Number
               </label>
               <div className="relative rounded-lg shadow-2xs">
                 <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                  <Mail className="h-4 w-4 text-slate-400" />
+                  <Phone className="h-4 w-4 text-slate-400" />
                 </div>
                 <input
-                  type="email"
+                  type="tel"
                   required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
                   className="block w-full rounded-lg border border-slate-200 pl-10 pr-3 py-2 text-sm text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
-                  placeholder="name@office.com"
+                  placeholder="9876543210"
                 />
               </div>
             </div>
@@ -104,62 +98,6 @@ export const Login = () => {
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
-
-          {/* Quick Demo Switcher */}
-          <div className="mt-6 pt-5 border-t border-slate-100">
-            <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider text-center mb-3">
-              One-Click Demo Accounts
-            </p>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => fillCredentials('admin@office.com', 'admin123')}
-                className="p-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 text-left transition-colors flex items-center gap-2"
-              >
-                <ShieldCheck className="w-4 h-4 text-slate-700 shrink-0" />
-                <div className="truncate">
-                  <p className="font-semibold text-slate-800 truncate">Admin</p>
-                  <p className="text-[10px] text-slate-400 truncate">Rajesh Sharma</p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => fillCredentials('priya@office.com', 'employee123')}
-                className="p-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 text-left transition-colors flex items-center gap-2"
-              >
-                <UserCheck className="w-4 h-4 text-blue-600 shrink-0" />
-                <div className="truncate">
-                  <p className="font-semibold text-slate-800 truncate">Manager</p>
-                  <p className="text-[10px] text-slate-400 truncate">Priya Patel</p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => fillCredentials('amit@office.com', 'employee123')}
-                className="p-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 text-left transition-colors flex items-center gap-2"
-              >
-                <UserCheck className="w-4 h-4 text-blue-600 shrink-0" />
-                <div className="truncate">
-                  <p className="font-semibold text-slate-800 truncate">Engineer</p>
-                  <p className="text-[10px] text-slate-400 truncate">Amit Kumar</p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => fillCredentials('sneha@office.com', 'employee123')}
-                className="p-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 text-left transition-colors flex items-center gap-2"
-              >
-                <UserCheck className="w-4 h-4 text-blue-600 shrink-0" />
-                <div className="truncate">
-                  <p className="font-semibold text-slate-800 truncate">Designer</p>
-                  <p className="text-[10px] text-slate-400 truncate">Sneha Reddy</p>
-                </div>
-              </button>
-            </div>
-          </div>
         </div>
       </div>
     </div>

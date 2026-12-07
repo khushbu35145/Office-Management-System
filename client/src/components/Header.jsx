@@ -1,13 +1,33 @@
 import React, { useState, useEffect } from 'react';
-import { Menu, Calendar, Database, Sparkles, ChevronDown } from 'lucide-react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { Menu, Calendar, ChevronDown, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { NotificationDropdown } from './NotificationDropdown';
-import { RoleBadge } from './Badge';
 import { formatIndianDate, formatIndianTimeOnly } from '../utils/dateUtils';
 
-export const Header = ({ onToggleSidebar, onToggleMobileSidebar, pageTitle }) => {
+export const Header = ({ onToggleSidebar, onToggleMobileSidebar }) => {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [currentDateTime, setCurrentDateTime] = useState(new Date());
+
+  const isDashboard = location.pathname === '/dashboard' || location.pathname === '/';
+
+  const handleBack = () => {
+    if (location.state?.from) {
+      navigate(location.state.from);
+      return;
+    }
+    if (window.history.state && window.history.state.idx > 0) {
+      navigate(-1);
+      return;
+    }
+    if (location.pathname.includes('/projects/')) {
+      navigate(sessionStorage.getItem('lastProjectSection') || '/my-projects');
+      return;
+    }
+    navigate('/dashboard');
+  };
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentDateTime(new Date()), 1000);
@@ -37,11 +57,25 @@ export const Header = ({ onToggleSidebar, onToggleMobileSidebar, pageTitle }) =>
           <Menu className="w-5 h-5" />
         </button>
 
+        {!isDashboard && (
+          <button
+            type="button"
+            onClick={handleBack}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 hover:border-slate-300 text-slate-700 hover:text-[#063832] text-xs font-semibold transition-colors shrink-0 cursor-pointer"
+            title="Go back to previous page"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Back</span>
+          </button>
+        )}
+
         {/* User Role Title */}
         <div className="flex items-center gap-2 min-w-0">
           <span className="text-xs sm:text-sm font-bold text-[#15803d] truncate max-w-[140px] xs:max-w-[180px] sm:max-w-[280px] md:max-w-none">
             {user?.name}
-            <span className="text-slate-600 font-normal"> ({user?.designation || 'Staff'}/{user?.role || 'Staff'})</span>
+            <span className="text-slate-600 font-normal">
+              {' '}({user?.designation ? `${user.designation}/` : ''}{user?.role || 'Staff'})
+            </span>
           </span>
 
           {/* Firebase Cloud Firestore Badge */}

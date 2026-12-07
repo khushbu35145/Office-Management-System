@@ -95,7 +95,7 @@ class User {
       password: hashedPassword,
       phone: data.phone ? data.phone.trim() : '',
       designation: data.designation ? data.designation.trim() : '',
-      role: data.role === 'Admin' ? 'Admin' : 'Employee',
+      role: ['Admin', 'New Client', 'Employee'].includes(data.role) ? data.role : 'Employee',
       isActive: data.isActive !== undefined ? data.isActive : true,
       createdAt: now,
       updatedAt: now,

@@ -27,6 +27,7 @@ export const AllProjects = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [projectName, setProjectName] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [selectedClient, setSelectedClient] = useState('');
   const [selectedEmployees, setSelectedEmployees] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
@@ -77,6 +78,7 @@ export const AllProjects = () => {
       const res = await api.post('/projects', {
         projectName: projectName.trim(),
         endDate: endDate ? endDate : null,
+        projectClient: selectedClient || null,
         members: selectedEmployees,
       });
 
@@ -84,6 +86,7 @@ export const AllProjects = () => {
         setIsAddModalOpen(false);
         setProjectName('');
         setEndDate('');
+        setSelectedClient('');
         setSelectedEmployees([]);
         fetchProjects();
       }
@@ -100,8 +103,14 @@ export const AllProjects = () => {
     );
   };
 
+  const clientUsers = employees.filter((emp) => emp.role === 'New Client');
+  const staffEmployees = employees.filter(
+    (emp) => emp._id !== user?._id && emp.role !== 'New Client'
+  );
+
   const filteredProjects = projects.filter((p) =>
     p.projectName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    p.projectClient?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     p.projectOwner?.name?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
@@ -202,7 +211,7 @@ export const AllProjects = () => {
         <Table
           headers={[
             'Project Name',
-            'Project Owner',
+            'Project Client',
             'Start & End Date',
             'Team Members',
             'Task Progress',
@@ -262,12 +271,16 @@ export const AllProjects = () => {
                   </div>
                 </TableCell>
 
-                {/* Project Owner */}
+                {/* Project Client */}
                 <TableCell align="left">
-                  <span className="font-semibold">{p.projectOwner?.name || 'Unassigned'}</span>
-                  {p.projectOwner?.designation && (
+                  <span className="font-semibold">
+                    {p.projectClient?.name || p.projectOwner?.name || 'Unassigned'}
+                  </span>
+                  {(p.projectClient?.role || p.projectOwner?.designation || p.projectOwner?.role) && (
                     <span className="block text-[11px] text-slate-600 font-normal">
-                      {p.projectOwner.designation}
+                      {p.projectClient?.name
+                        ? p.projectClient?.role || 'Client'
+                        : p.projectOwner?.designation || p.projectOwner?.role}
                     </span>
                   )}
                 </TableCell>
@@ -385,7 +398,10 @@ export const AllProjects = () => {
                   </div>
 
                   <p className="mt-1 text-xs text-slate-500">
-                    Owner: <span className="font-medium text-slate-700">{p.projectOwner?.name || 'Unassigned'}</span>
+                    Client:{' '}
+                    <span className="font-medium text-slate-700">
+                      {p.projectClient?.name || p.projectOwner?.name || 'Unassigned'}
+                    </span>
                   </p>
 
                   <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500 border-t border-slate-100 pt-2.5">
@@ -517,14 +533,25 @@ export const AllProjects = () => {
 
           <div>
             <label className="block font-semibold text-slate-700 mb-1">
-              Project Owner <span className="text-slate-400 font-normal">(Automatic from logged-in user)</span>
+              Project Client
             </label>
-            <input
-              type="text"
-              readOnly
-              value={`${user?.name} (${user?.designation})`}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-100 text-slate-500 text-xs cursor-not-allowed"
-            />
+            <select
+              value={selectedClient}
+              onChange={(e) => setSelectedClient(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 text-xs text-slate-800 bg-white"
+            >
+              <option value="">-- Select Project Client --</option>
+              {clientUsers.map((client) => (
+                <option key={client._id} value={client._id}>
+                  {client.name}{client.phone ? ` (${client.phone})` : ''}
+                </option>
+              ))}
+            </select>
+            {clientUsers.length === 0 && (
+              <p className="mt-1 text-[11px] text-amber-700">
+                No client accounts found. Add a user with role &quot;New Client&quot; in Office Employee List.
+              </p>
+            )}
           </div>
 
           <div>
@@ -535,9 +562,12 @@ export const AllProjects = () => {
               Select team members who will participate in this project:
             </p>
             <div className="max-h-36 overflow-y-auto border border-slate-200 rounded-lg p-2 space-y-1 bg-slate-50/50">
-              {employees
-                .filter((emp) => emp._id !== user?._id)
-                .map((emp) => {
+              {staffEmployees.length === 0 ? (
+                <p className="text-[11px] text-slate-400 py-2 text-center">
+                  No other employees available.
+                </p>
+              ) : (
+                staffEmployees.map((emp) => {
                   const isSelected = selectedEmployees.includes(emp._id);
                   return (
                     <div
@@ -551,7 +581,7 @@ export const AllProjects = () => {
                     >
                       <div>
                         <p className="font-semibold text-xs">{emp.name}</p>
-                        <p className="text-[10px] text-slate-400">{emp.designation}</p>
+                        <p className="text-[10px] text-slate-400">{emp.designation || emp.role}</p>
                       </div>
                       <input
                         type="checkbox"
@@ -561,7 +591,8 @@ export const AllProjects = () => {
                       />
                     </div>
                   );
-                })}
+                })
+              )}
             </div>
             {selectedEmployees.length > 0 && (
               <p className="mt-1 text-[11px] text-[#15803d] font-semibold">

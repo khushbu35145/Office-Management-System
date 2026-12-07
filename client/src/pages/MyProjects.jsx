@@ -113,7 +113,7 @@ export const MyProjects = () => {
         <Table
           headers={[
             'Project Name',
-            'Project Owner',
+            'Project Client',
             'Start & End Date',
             'Team Members',
             'Task Progress',
@@ -173,10 +173,14 @@ export const MyProjects = () => {
                 </TableCell>
 
                 <TableCell align="left">
-                  <span className="font-semibold text-black">{p.projectOwner?.name || 'Unassigned'}</span>
-                  {p.projectOwner?.designation && (
+                  <span className="font-semibold text-black">
+                    {p.projectClient?.name || p.projectOwner?.name || 'Unassigned'}
+                  </span>
+                  {(p.projectClient?.role || p.projectOwner?.designation || p.projectOwner?.role) && (
                     <span className="block text-[11px] text-slate-600 font-normal">
-                      {p.projectOwner.designation}
+                      {p.projectClient?.name
+                        ? p.projectClient?.role || 'Client'
+                        : p.projectOwner?.designation || p.projectOwner?.role}
                     </span>
                   )}
                 </TableCell>
@@ -292,7 +296,10 @@ export const MyProjects = () => {
                   </div>
 
                   <p className="mt-1 text-xs text-slate-500">
-                    Owner: <span className="font-medium text-slate-700">{p.projectOwner?.name || 'Unassigned'}</span>
+                    Client:{' '}
+                    <span className="font-medium text-slate-700">
+                      {p.projectClient?.name || p.projectOwner?.name || 'Unassigned'}
+                    </span>
                   </p>
 
                   <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500 border-t border-slate-100 pt-2.5">

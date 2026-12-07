@@ -10,10 +10,11 @@ const checkProjectPermission = async (projectId, user) => {
   if (!project) return { allowed: false, error: 'Project not found' };
   if (user.role === 'Admin') return { allowed: true, project };
 
-  const isOwner = project.projectOwner.toString() === user._id.toString();
+  const isOwner = project.projectOwner?.toString() === user._id.toString();
+  const isClient = project.projectClient?.toString() === user._id.toString();
   const isMember = project.members.some((m) => m.toString() === user._id.toString());
 
-  if (isOwner || isMember) return { allowed: true, project };
+  if (isOwner || isClient || isMember) return { allowed: true, project };
   return { allowed: false, error: 'You are not a member of this project' };
 };
 
@@ -110,7 +111,10 @@ export const addMultipleTasks = async (currentUser, body = {}) => {
 
   const validTaskItems = tasks
     .filter((t) => t && t.taskName && t.taskName.trim())
-    .map((t) => t.taskName.trim());
+    .map((t) => ({
+      taskName: t.taskName.trim(),
+      deadline: t.deadline ? new Date(t.deadline).toISOString() : null,
+    }));
 
   if (validTaskItems.length === 0) {
     throw new ApiError(400, 'All task names cannot be empty');
@@ -119,12 +123,13 @@ export const addMultipleTasks = async (currentUser, body = {}) => {
   const now = new Date();
   const createdTasks = [];
 
-  for (const taskName of validTaskItems) {
+  for (const item of validTaskItems) {
     const randomCode = 'TSK-' + Math.floor(100000 + Math.random() * 900000);
     const task = await Task.create({
       projectId,
       taskCode: randomCode,
-      taskName,
+      taskName: item.taskName,
+      deadline: item.deadline,
       createdBy: currentUser._id,
       status: 'New',
       createdAt: now,
@@ -135,7 +140,9 @@ export const addMultipleTasks = async (currentUser, body = {}) => {
       action: 'Task Created',
       changedBy: currentUser._id,
       date: now,
-      details: `Task "${taskName}" created with code ${task.taskCode}`,
+      details: `Task "${item.taskName}" created with code ${task.taskCode}${
+        item.deadline ? ` (Last Date: ${new Date(item.deadline).toLocaleDateString('en-GB')})` : ''
+      }`,
     });
 
     createdTasks.push(toPlain(task));
@@ -175,7 +182,7 @@ export const getProjectTasks = async (projectId) => {
 export const getMyTasks = async (currentUser) => {
   const userId = currentUser._id;
   const userProjects = await Project.find({
-    $or: [{ projectOwner: userId }, { members: userId }],
+    $or: [{ projectOwner: userId }, { projectClient: userId }, { members: userId }],
   }).select('_id');
 
   const projectIds = userProjects.map((p) => p._id);

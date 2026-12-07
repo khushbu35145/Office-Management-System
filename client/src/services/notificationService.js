@@ -10,7 +10,7 @@ const checkDeadlineAlerts = async (userId) => {
     const twoDaysLater = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
 
     const userProjects = await Project.find({
-      $or: [{ projectOwner: userId }, { members: userId }],
+      $or: [{ projectOwner: userId }, { projectClient: userId }, { members: userId }],
     }).select('_id projectName members projectOwner');
 
     const projectMap = new Map();

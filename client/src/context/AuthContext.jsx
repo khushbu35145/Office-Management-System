@@ -64,8 +64,8 @@ export const AuthProvider = ({ children }) => {
     };
   }, []);
 
-  const login = async (email, password) => {
-    const res = await api.post('/auth/login', { email, password });
+  const login = async (phone, password) => {
+    const res = await api.post('/auth/login', { phone, password });
     if (res.data.success) {
       localStorage.setItem('office_mgmt_token', res.data.token);
       localStorage.setItem('office_mgmt_user', JSON.stringify(res.data.user));

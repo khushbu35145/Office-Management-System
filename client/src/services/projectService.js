@@ -43,7 +43,7 @@ const attachStatsToProjects = async (projects) => {
 };
 
 export const createProject = async (currentUser, body = {}) => {
-  const { projectName, endDate, members = [] } = body;
+  const { projectName, endDate, projectClient = null, members = [] } = body;
 
   if (!projectName || !projectName.trim()) {
     throw new ApiError(400, 'Project name is required');
@@ -52,6 +52,9 @@ export const createProject = async (currentUser, body = {}) => {
   const currentUserId = currentUser._id.toString();
   const membersSet = new Set(members.map((m) => m.toString()));
   membersSet.add(currentUserId);
+  if (projectClient) {
+    membersSet.add(projectClient.toString());
+  }
   const finalMembers = Array.from(membersSet);
 
   const project = await Project.create({
@@ -59,12 +62,14 @@ export const createProject = async (currentUser, body = {}) => {
     startDate: new Date(),
     endDate: endDate ? new Date(endDate) : null,
     projectOwner: currentUser._id,
+    projectClient: projectClient || null,
     members: finalMembers,
   });
 
   const populatedProject = await Project.findById(project._id)
-    .populate('projectOwner', 'name email designation role')
-    .populate('members', 'name email designation role');
+    .populate('projectOwner', 'name email phone designation role')
+    .populate('projectClient', 'name email phone designation role')
+    .populate('members', 'name email phone designation role');
 
   const otherMembers = finalMembers.filter((m) => m !== currentUserId);
   if (otherMembers.length > 0) {
@@ -84,8 +89,9 @@ export const createProject = async (currentUser, body = {}) => {
 
 export const getAllProjects = async () => {
   const projects = await Project.find({})
-    .populate('projectOwner', 'name email designation role')
-    .populate('members', 'name email designation role')
+    .populate('projectOwner', 'name email phone designation role')
+    .populate('projectClient', 'name email phone designation role')
+    .populate('members', 'name email phone designation role')
     .sort({ createdAt: -1 });
 
   const projectsWithStats = await attachStatsToProjects(projects);
@@ -95,10 +101,11 @@ export const getAllProjects = async () => {
 export const getMyProjects = async (currentUser) => {
   const userId = currentUser._id;
   const projects = await Project.find({
-    $or: [{ projectOwner: userId }, { members: userId }],
+    $or: [{ projectOwner: userId }, { projectClient: userId }, { members: userId }],
   })
-    .populate('projectOwner', 'name email designation role')
-    .populate('members', 'name email designation role')
+    .populate('projectOwner', 'name email phone designation role')
+    .populate('projectClient', 'name email phone designation role')
+    .populate('members', 'name email phone designation role')
     .sort({ createdAt: -1 });
 
   const projectsWithStats = await attachStatsToProjects(projects);
@@ -107,8 +114,9 @@ export const getMyProjects = async (currentUser) => {
 
 export const getProjectDetails = async (currentUser, id) => {
   const project = await Project.findById(id)
-    .populate('projectOwner', 'name email designation role')
-    .populate('members', 'name email designation role')
+    .populate('projectOwner', 'name email phone designation role')
+    .populate('projectClient', 'name email phone designation role')
+    .populate('members', 'name email phone designation role')
     .populate('deadlineHistory.extendedBy', 'name email designation role');
 
   if (!project) {
@@ -210,8 +218,9 @@ export const updateProject = async (currentUser, id, body = {}) => {
   await project.save();
 
   const updated = await Project.findById(project._id)
-    .populate('projectOwner', 'name email designation role')
-    .populate('members', 'name email designation role')
+    .populate('projectOwner', 'name email phone designation role')
+    .populate('projectClient', 'name email phone designation role')
+    .populate('members', 'name email phone designation role')
     .populate('deadlineHistory.extendedBy', 'name email designation role');
 
   const updatedObj = toPlain(updated);
@@ -264,8 +273,9 @@ export const addProjectMembers = async (currentUser, id, body = {}) => {
   }
 
   const updated = await Project.findById(project._id)
-    .populate('projectOwner', 'name email designation role')
-    .populate('members', 'name email designation role');
+    .populate('projectOwner', 'name email phone designation role')
+    .populate('projectClient', 'name email phone designation role')
+    .populate('members', 'name email phone designation role');
 
   return ok({
     message: 'Project members updated successfully',

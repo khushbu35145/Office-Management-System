@@ -30,10 +30,8 @@ export const Employees = () => {
   // Form states for Add Employee
   const [formData, setFormData] = useState({
     name: '',
-    email: '',
-    password: '',
     phone: '',
-    designation: '',
+    password: '',
     role: 'Employee',
   });
   const [formError, setFormError] = useState('');
@@ -69,10 +67,8 @@ export const Employees = () => {
         setIsAddModalOpen(false);
         setFormData({
           name: '',
-          email: '',
-          password: '',
           phone: '',
-          designation: '',
+          password: '',
           role: 'Employee',
         });
         fetchEmployees();
@@ -93,7 +89,6 @@ export const Employees = () => {
       const res = await api.put(`/employees/${editingEmployee._id}`, {
         name: editingEmployee.name,
         phone: editingEmployee.phone,
-        designation: editingEmployee.designation,
         role: editingEmployee.role,
         password: editingEmployee.password || undefined,
       });
@@ -131,11 +126,9 @@ export const Employees = () => {
   const openEditModal = (emp) => {
     setEditingEmployee({
       _id: emp._id,
-      name: emp.name,
-      email: emp.email,
-      phone: emp.phone,
-      designation: emp.designation,
-      role: emp.role,
+      name: emp.name || '',
+      phone: emp.phone || '',
+      role: emp.role || 'Employee',
       password: '',
     });
     setFormError('');
@@ -143,9 +136,9 @@ export const Employees = () => {
   };
 
   const filteredEmployees = employees.filter((emp) =>
-    emp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    emp.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    emp.designation.toLowerCase().includes(searchTerm.toLowerCase())
+    (emp.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (emp.phone || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (emp.role || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
@@ -160,7 +153,7 @@ export const Employees = () => {
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
-            Company team members, roles, designations, and account status.
+            Company team members, mobile numbers, roles, and account status.
           </p>
         </div>
 
@@ -170,7 +163,7 @@ export const Employees = () => {
             <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
             <input
               type="text"
-              placeholder="Search by name, email, role..."
+              placeholder="Search by name, mobile, role..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600"
@@ -206,10 +199,8 @@ export const Employees = () => {
         /* EXACT TENDER ERP FORMAT TABLE */
         <Table
           headers={[
-            'Employee Name',
-            'Email Address',
-            'Phone Number',
-            'Designation',
+            'Name',
+            'Mobile Number',
             'Role',
             'Account Status',
             ...(isAdmin ? ['Admin Actions'] : []),
@@ -220,7 +211,7 @@ export const Employees = () => {
                 TOTAL
               </td>
               <td
-                colSpan={isAdmin ? 6 : 5}
+                colSpan={4}
                 className="border border-black px-3 py-2 font-bold text-black text-left bg-[#fee8c8]"
               >
                 {filteredEmployees.length} Staff Members |{' '}
@@ -232,9 +223,6 @@ export const Employees = () => {
                   -
                 </td>
               )}
-              <td className="border border-black px-2.5 py-2 text-center font-bold text-black bg-[#fee8c8]">
-                -
-              </td>
             </>
           }
         >
@@ -247,22 +235,14 @@ export const Employees = () => {
               <TableCell align="left" isBold>
                 <div className="flex items-center gap-2.5">
                   <div className="w-7 h-7 rounded-full bg-[#0a332d] text-white flex items-center justify-center text-[11px] font-bold shrink-0 border border-black">
-                    {emp.name[0]}
+                    {(emp.name || 'U')[0]}
                   </div>
                   <span className="text-black font-bold">{emp.name}</span>
                 </div>
               </TableCell>
 
-              <TableCell align="left">
-                <span className="text-black font-mono text-xs">{emp.email}</span>
-              </TableCell>
-
               <TableCell align="center" nowrap isDanger={!emp.phone}>
                 <span className="font-mono text-xs">{emp.phone || 'No Phone'}</span>
-              </TableCell>
-
-              <TableCell align="left">
-                <span className="text-black font-medium">{emp.designation}</span>
               </TableCell>
 
               <TableCell align="center" nowrap>
@@ -358,21 +338,21 @@ export const Employees = () => {
 
           <div>
             <label className="block font-semibold text-slate-700 mb-1">
-              Email Address <span className="text-rose-500">*</span>
+              Mobile Number <span className="text-rose-500">*</span>
             </label>
             <input
-              type="email"
+              type="tel"
               required
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              placeholder="rahul@office.com"
+              value={formData.phone}
+              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+              placeholder="e.g. 9876543210"
               className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-emerald-600"
             />
           </div>
 
           <div>
             <label className="block font-semibold text-slate-700 mb-1">
-              Initial Password <span className="text-rose-500">*</span>
+              Password <span className="text-rose-500">*</span>
             </label>
             <input
               type="password"
@@ -386,34 +366,6 @@ export const Employees = () => {
           </div>
 
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">
-              Phone Number <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={formData.phone}
-              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-              placeholder="+91 98765 00000"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-emerald-600"
-            />
-          </div>
-
-          <div>
-            <label className="block font-semibold text-slate-700 mb-1">
-              Designation <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={formData.designation}
-              onChange={(e) => setFormData({ ...formData, designation: e.target.value })}
-              placeholder="e.g. Frontend Developer"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-emerald-600"
-            />
-          </div>
-
-          <div>
             <label className="block font-semibold text-slate-700 mb-1">Role</label>
             <select
               value={formData.role}
@@ -421,7 +373,7 @@ export const Employees = () => {
               className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-emerald-600"
             >
               <option value="Employee">Employee</option>
-              <option value="Admin">Admin</option>
+              <option value="New Client">New Client</option>
             </select>
           </div>
         </form>
@@ -475,9 +427,9 @@ export const Employees = () => {
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Phone Number</label>
+              <label className="block font-semibold text-slate-700 mb-1">Mobile Number</label>
               <input
-                type="text"
+                type="tel"
                 required
                 value={editingEmployee.phone}
                 onChange={(e) =>
@@ -488,30 +440,23 @@ export const Employees = () => {
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Designation</label>
-              <input
-                type="text"
-                required
-                value={editingEmployee.designation}
-                onChange={(e) =>
-                  setEditingEmployee({ ...editingEmployee, designation: e.target.value })
-                }
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-emerald-600"
-              />
-            </div>
-
-            <div>
               <label className="block font-semibold text-slate-700 mb-1">Role</label>
-              <select
-                value={editingEmployee.role}
-                onChange={(e) =>
-                  setEditingEmployee({ ...editingEmployee, role: e.target.value })
-                }
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-emerald-600"
-              >
-                <option value="Employee">Employee</option>
-                <option value="Admin">Admin</option>
-              </select>
+              {editingEmployee.role === 'Admin' ? (
+                <div className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
+                  Admin (System Administrator)
+                </div>
+              ) : (
+                <select
+                  value={editingEmployee.role}
+                  onChange={(e) =>
+                    setEditingEmployee({ ...editingEmployee, role: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-emerald-600"
+                >
+                  <option value="Employee">Employee</option>
+                  <option value="New Client">New Client</option>
+                </select>
+              )}
             </div>
 
             <div>

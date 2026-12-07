@@ -1,5 +1,6 @@
 import User from '../models/User';
 import { ApiError, ok, toPlain } from './apiHelpers';
+import { normalizePhone } from '../utils/phoneUtils';
 
 const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -59,14 +60,31 @@ export const requireAdmin = (user) => {
   }
 };
 
-export const login = async ({ email, password } = {}) => {
-  if (!email || !password) {
-    throw new ApiError(400, 'Please provide both email and password');
+export const login = async ({ phone, email, password } = {}) => {
+  const identifier = (phone || email || '').trim();
+  if (!identifier || !password) {
+    throw new ApiError(400, 'Please provide both mobile number and password');
   }
 
-  const user = await User.findOne({ email: email.toLowerCase().trim() });
+  const allUsers = await User.find({});
+  const normalizedTarget = normalizePhone(identifier);
+
+  let matchedUser = null;
+  if (normalizedTarget) {
+    matchedUser = allUsers.find((u) => normalizePhone(u.phone) === normalizedTarget);
+  }
+  if (!matchedUser && identifier.includes('@')) {
+    const emailLower = identifier.toLowerCase();
+    matchedUser = allUsers.find((u) => (u.email || '').toLowerCase() === emailLower);
+  }
+
+  if (!matchedUser) {
+    throw new ApiError(401, 'Invalid mobile number or password');
+  }
+
+  const user = await User.findById(matchedUser._id);
   if (!user) {
-    throw new ApiError(401, 'Invalid email or password');
+    throw new ApiError(401, 'Invalid mobile number or password');
   }
 
   if (!user.isActive) {
@@ -75,7 +93,7 @@ export const login = async ({ email, password } = {}) => {
 
   const isMatch = await user.matchPassword(password);
   if (!isMatch) {
-    throw new ApiError(401, 'Invalid email or password');
+    throw new ApiError(401, 'Invalid mobile number or password');
   }
 
   const token = generateSessionToken(user._id);
